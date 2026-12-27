@@ -89,10 +89,30 @@ func TestLoadConfigMissingFile(t *testing.T) {
 	}
 }
 
-func TestPlotNamesAreSorted(t *testing.T) {
-	got := plotNames(map[string]Configs{"c": {}, "a": {}, "d": {}, "b": {}})
-	if want := []string{"a", "b", "c", "d"}; !reflect.DeepEqual(got, want) {
+// plotYAML returns a valid plot, with extra settings if any
+func plotYAML(name string, extra string) string {
+	return name + ": {filePath: some.log, regexPattern: '(1)', maxLines: 1" + extra + "}\n"
+}
+
+func TestPlotNamesFollowFileOrder(t *testing.T) {
+	want := []string{"d", "a", "c", "b", "e"}
+	content := "# comment\n"
+	for _, name := range want {
+		content += plotYAML(name, "")
+	}
+	configData, err := loadConfig(t, content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plotNames(configData); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestLoadConfigRejectsMixedPositions(t *testing.T) {
+	_, err := loadConfig(t, plotYAML("a", ", rightPadding: 60, bottomPadding: 15")+plotYAML("b", ""))
+	if err == nil || !strings.Contains(err.Error(), "b: position is missing") || strings.Contains(err.Error(), "a: ") {
+		t.Errorf("error = %v, want only b to be reported", err)
 	}
 }
 

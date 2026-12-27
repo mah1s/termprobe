@@ -10,15 +10,14 @@ import (
 	"github.com/gizak/termui/v3/widgets"
 )
 
+// number of latest values to keep for each plot, so that more of them can be shown if the terminal is widened
+const maxValues = 1000
+
 type Graphs struct {
-	ConfigName    string
-	Title         string
-	StartFrom     int64
-	Values        []float64
-	LeftPadding   int
-	TopPadding    int
-	RightPadding  int
-	BottomPadding int
+	ConfigName string
+	Title      string
+	StartFrom  int64
+	Values     []float64
 }
 
 type DataResp struct {
@@ -46,17 +45,29 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error
 
 	// draw in the same order every time, so that overlapping plots do not flicker
 	names := plotNames(configData)
+	width, height := ui.TerminalDimensions()
+	rects, fits := plotRects(configData, names, width, height)
 
 	// call plot on ticker and on resize
 	plot := func(graph map[string]Graphs) {
+		if !fits {
+			message := widgets.NewParagraph()
+			message.Text = "Terminal is too small"
+			message.Border = false
+			message.SetRect(0, 0, 60, 3)
+			ui.Render(message)
+			return
+		}
+
 		drawables := make([]ui.Drawable, 0, len(graph))
 		for _, name := range names {
 			g := graph[name]
+			rect := rects[name]
 			p := widgets.NewPlot()
 			p.Title = g.Title
 			p.Data = make([][]float64, 1)
-			p.Data[0] = g.Values
-			p.SetRect(g.LeftPadding, g.TopPadding, g.RightPadding, g.BottomPadding)
+			p.Data[0] = lastValues(g.Values, rect.Dx()-plotSideColumns)
+			p.SetRect(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Max.Y)
 			p.TitleStyle.Fg = ui.ColorGreen
 			p.AxesColor = ui.ColorWhite
 			p.LineColors[0] = ui.ColorRed
@@ -74,6 +85,8 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error
 				return nil
 			case "<Resize>":
 				// do not wait for the next tick to redraw
+				size := e.Payload.(ui.Resize)
+				rects, fits = plotRects(configData, names, size.Width, size.Height)
 				ui.Clear()
 				plot(graphsMap)
 			}
@@ -109,14 +122,16 @@ func updateGraph(graph Graphs, dataResp DataResp) Graphs {
 
 	// append data for plotting if matches were found
 	if len(dataResp.Data) > 0 {
-		graph.Values = append(graph.Values, dataResp.Data...)
-
-		// reduce data size by removing old data to fit into the plot area for visibility
-		visiblePoints := graph.RightPadding - graph.LeftPadding - plotSideColumns
-		if len(graph.Values) > visiblePoints {
-			graph.Values = graph.Values[(len(graph.Values) - visiblePoints):]
-		}
+		graph.Values = lastValues(append(graph.Values, dataResp.Data...), maxValues)
 	}
 
 	return graph
+}
+
+// lastValues returns the latest values, up to count of them
+func lastValues(values []float64, count int) []float64 {
+	if len(values) > count {
+		return values[len(values)-count:]
+	}
+	return values
 }

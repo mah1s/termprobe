@@ -120,3 +120,15 @@ func TestReadFileMissingKeepsNameAndPosition(t *testing.T) {
 		t.Errorf("got name %q and position %d, want %q and 42", resp.ConfigName, resp.Position, testPlot)
 	}
 }
+
+func TestReadFileSkipsValuesThatCannotBePlotted(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "log")
+	content := "1\n-5\n0\n-0.001\nNaN\nInf\n-Inf\n1e999\n2.5\n"
+	writeFile(t, path, content)
+
+	ch := make(chan DataResp, 1)
+	ReadFile(path, 20, 0, regexp.MustCompile(`^(.+)$`), testPlot, ch)
+
+	// skipped lines still count as read
+	checkResp(t, <-ch, []float64{1, 0, 2.5}, int64(len(content)))
+}

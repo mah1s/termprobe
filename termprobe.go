@@ -40,14 +40,10 @@ func run(configFile string) error {
 		}
 
 		graphsData[k] = Graphs{
-			ConfigName:    k,
-			Title:         v.Title,
-			StartFrom:     fileStat.Size(),
-			Values:        []float64{0, 0},
-			LeftPadding:   v.LeftPadding,
-			TopPadding:    v.TopPadding,
-			RightPadding:  v.RightPadding,
-			BottomPadding: v.BottomPadding,
+			ConfigName: k,
+			Title:      v.Title,
+			StartFrom:  fileStat.Size(),
+			Values:     []float64{0, 0},
 		}
 	}
 

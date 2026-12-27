@@ -32,6 +32,9 @@ type Configs struct {
 
 	// Regex is RegexPattern compiled by LoadConfig
 	Regex *regexp.Regexp `yaml:"-"`
+
+	// Order is the position of the plot in the config file
+	Order int `yaml:"-"`
 }
 
 // LoadConfig reads and validates the plots defined in a config file.
@@ -50,8 +53,14 @@ func LoadConfig(path string) (map[string]Configs, error) {
 		return nil, fmt.Errorf("no plots defined in %s", path)
 	}
 
+	order, err := keyOrder(yamlFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse %s: %w", path, err)
+	}
+
 	var problems []string
 	for name, config := range configData {
+		config.Order = order[name]
 		regex, err := compilePattern(config.RegexPattern)
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", name, err))
@@ -63,6 +72,7 @@ func LoadConfig(path string) (map[string]Configs, error) {
 			problems = append(problems, fmt.Sprintf("%s: %s", name, problem))
 		}
 	}
+	problems = append(problems, mixedPositions(configData)...)
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		return nil, fmt.Errorf("invalid config in %s:\n  %s", path, strings.Join(problems, "\n  "))
@@ -71,13 +81,46 @@ func LoadConfig(path string) (map[string]Configs, error) {
 	return configData, nil
 }
 
-// plotNames returns the names of the plots in sorted order, as the order of a map is random
+// keyOrder returns the position of each top level key in a yaml file, as a map does not keep their order
+func keyOrder(yamlFile []byte) (map[string]int, error) {
+	var document yaml.Node
+	if err := yaml.Unmarshal(yamlFile, &document); err != nil {
+		return nil, err
+	}
+
+	order := make(map[string]int)
+	for _, mapping := range document.Content {
+		// content of a mapping is a list of alternate keys and values
+		for i := 0; i < len(mapping.Content); i += 2 {
+			order[mapping.Content[i].Value] = i / 2
+		}
+	}
+	return order, nil
+}
+
+// mixedPositions returns a problem for each plot without a position, if other plots have one
+func mixedPositions(configData map[string]Configs) []string {
+	var without []string
+	for name, config := range configData {
+		if !config.hasPosition() {
+			without = append(without, fmt.Sprintf("%s: position is missing, set it for either all of the plots or none", name))
+		}
+	}
+	if len(without) == len(configData) {
+		return nil
+	}
+	return without
+}
+
+// plotNames returns the names of the plots in the order of the config file
 func plotNames(configData map[string]Configs) []string {
 	names := make([]string, 0, len(configData))
 	for name := range configData {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	sort.Slice(names, func(i, j int) bool {
+		return configData[names[i]].Order < configData[names[j]].Order
+	})
 	return names
 }
 
@@ -97,6 +140,11 @@ func compilePattern(pattern string) (*regexp.Regexp, error) {
 	return regex, nil
 }
 
+// hasPosition tells if the plot has a position in the config, otherwise it is laid out automatically
+func (c Configs) hasPosition() bool {
+	return c.LeftPadding != 0 || c.TopPadding != 0 || c.RightPadding != 0 || c.BottomPadding != 0
+}
+
 // validate returns the problems with all settings other than the pattern
 func (c Configs) validate() []string {
 	var problems []string
@@ -106,6 +154,9 @@ func (c Configs) validate() []string {
 	}
 	if c.MaxLines <= 0 {
 		problems = append(problems, fmt.Sprintf("maxLines must be greater than 0, got %d", c.MaxLines))
+	}
+	if !c.hasPosition() {
+		return problems
 	}
 	if width := c.RightPadding - c.LeftPadding; width < minPlotWidth {
 		problems = append(problems, fmt.Sprintf("rightPadding (%d) must be at least %d more than leftPadding (%d)", c.RightPadding, minPlotWidth, c.LeftPadding))

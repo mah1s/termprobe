@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"io"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
@@ -60,11 +61,17 @@ func ReadFile(fileToRead string, maxLines int, startPos int64, re *regexp.Regexp
 		matches := re.FindStringSubmatch(strings.TrimSuffix(line, "\n"))
 
 		if len(matches) == 2 {
-			if fNum, err := strconv.ParseFloat(matches[1], 64); err == nil {
+			if fNum, err := strconv.ParseFloat(matches[1], 64); err == nil && canPlot(fNum) {
 				resp.Data = append(resp.Data, fNum)
 			}
 		}
 
 		// ignore if line wasn't matched (i.e. length of matches less than 2)
 	}
+}
+
+// canPlot tells if a value can be drawn. The y axis starts at 0, and termui can hang on negative values.
+// NaN and infinity are valid numbers for ParseFloat, but have no place on the plot.
+func canPlot(value float64) bool {
+	return value >= 0 && !math.IsInf(value, 0)
 }

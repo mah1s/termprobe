@@ -1,4 +1,4 @@
-# Three plots from one log file, for a terminal of at least 80 columns by 24 rows
+# Three plots from one log file, laid out automatically
 # See README.md in this directory for how to run it
 
 cpu:
@@ -6,25 +6,13 @@ cpu:
   filePath: "local-demo.log"
   regexPattern: 'cpu=(\d+)'
   maxLines: 10
-  leftPadding: 0
-  topPadding: 0
-  rightPadding: 40
-  bottomPadding: 12
 memory:
   title: "Memory MB"
   filePath: "local-demo.log"
   regexPattern: 'mem=(\d+\.\d+)'
   maxLines: 10
-  leftPadding: 40
-  topPadding: 0
-  rightPadding: 80
-  bottomPadding: 12
 latency:
   title: "Latency ms"
   filePath: "local-demo.log"
   regexPattern: 'latency=(\d+)ms'
   maxLines: 10
-  leftPadding: 0
-  topPadding: 12
-  rightPadding: 80
-  bottomPadding: 24
