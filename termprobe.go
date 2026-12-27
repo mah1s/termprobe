@@ -1,21 +1,23 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
 	"os"
 )
 
-const configFile = "config.yml"
-
 func main() {
+	configFile := flag.String("config", "config.yml", "path of the config file")
+	flag.Parse()
+
 	// exit only from here, so that DrawGraph always gets to restore the terminal
-	if err := run(); err != nil {
+	if err := run(*configFile); err != nil {
 		log.Fatalf("Error: %v", err)
 	}
 }
 
-func run() error {
+func run(configFile string) error {
 	configData, err := LoadConfig(configFile)
 	if err != nil {
 		return err
@@ -23,7 +25,8 @@ func run() error {
 
 	graphsData := make(map[string]Graphs)
 
-	for k, v := range configData {
+	for _, k := range plotNames(configData) {
+		v := configData[k]
 		fmt.Printf("Plotting: %s[\"%s\"]\n", k, v.Title)
 
 		// get file size and set seek to its current size for first time read
