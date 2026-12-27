@@ -5,7 +5,7 @@ TermProbe plots data from log files in the terminal, in real time. It watches on
 ## Requirements
 
 - Go 1.20 or later
-- A terminal large enough for the plots you configure
+- A terminal with room for your plots: each needs at least 10 columns by 6 rows
 
 ## Quick start
 
@@ -28,7 +28,7 @@ TermProbe plots data from log files in the terminal, in real time. It watches on
    go run . -config examples/demo-config.yml
    ```
 
-You should see three plots, which need a terminal of at least 80 columns by 24 rows. Press `q` or `Ctrl-C` to quit.
+You should see three plots, laid out to fit your terminal. Press `q` or `Ctrl-C` to quit.
 
 To plot your own files, copy [sample-config.yml](sample-config.yml) to `config.yml`, edit it as described below, and run `go run .`. Git ignores `config.yml` and files starting with `local-`.
 
@@ -42,12 +42,16 @@ TermProbe reads `config.yml` from the directory you run it in. Use `-config <pat
 | `filePath` | File to watch. It must exist when TermProbe starts. Relative paths start from the directory you run TermProbe in |
 | `regexPattern` | [Go regular expression](https://pkg.go.dev/regexp/syntax) with exactly one capture group, which must capture a number |
 | `maxLines` | Maximum number of lines to read per second. Must be greater than 0 |
-| `leftPadding`, `topPadding` | Position of the plot's top-left corner |
-| `rightPadding`, `bottomPadding` | Position of the plot's bottom-right corner |
-
-Positions are measured in character cells from the top-left of the terminal, so a plot's width is `rightPadding - leftPadding`. Each plot must be at least 10 cells wide and 6 cells high. If plots overlap, the one whose key comes last alphabetically is on top.
+| `leftPadding`, `topPadding` | Optional. Position of the plot's top-left corner |
+| `rightPadding`, `bottomPadding` | Optional. Position of the plot's bottom-right corner |
 
 Put regular expressions in single quotes. In double quotes, YAML needs every backslash doubled (`"cpu=(\\d+)"`).
+
+### Layout
+
+By default, plots fill the terminal in a grid, row by row, in the order they appear in the config file. The grid adjusts when the terminal is resized.
+
+To place plots yourself, set the four position keys on every plot. A config can't mix positioned and automatic plots. Positions are measured in character cells from the top-left of the terminal, so a plot's width is `rightPadding - leftPadding`. They don't change with the terminal size. If plots overlap, the one that comes last in the file is on top.
 
 ### How files are read
 
@@ -64,6 +68,7 @@ Put regular expressions in single quotes. In double quotes, YAML needs every bac
 | `termprobe.go` | Starts the program |
 | `config.go` | Loads and validates the configuration |
 | `reader.go` | Reads new lines from a file and extracts the values |
+| `layout.go` | Works out where each plot goes |
 | `draw.go` | Runs the event loop and draws the plots |
 | `examples/` | Sample log and a configuration to plot it |
 | `*_test.go` | Unit tests, kept next to the code they cover |

@@ -1,6 +1,12 @@
 # Any number of plots can be defined
-# (but take terminal size into account when defining position of plots)
-# Positions are measured in character cells from top left of the terminal
+# They are laid out in a grid that fits the terminal, in the order of this file
+#
+# To position plots yourself instead, add these settings to every plot
+# (measured in character cells from top left of the terminal):
+#   leftPadding: 0 # column where the plot starts
+#   topPadding: 0 # row where the plot starts
+#   rightPadding: 60 # column where the plot ends (at least 10 more than leftPadding)
+#   bottomPadding: 15 # row where the plot ends (at least 6 more than topPadding)
 
 
 plotName1:
@@ -8,25 +14,13 @@ plotName1:
   filePath: "full-file-path-to-read"
   regexPattern: "regex-pattern-to-capture-single-group"
   maxLines: 10
-  leftPadding: 0 # column where the plot starts
-  topPadding: 0 # row where the plot starts
-  rightPadding: 60 # column where the plot ends (at least 10 more than leftPadding)
-  bottomPadding: 15 # row where the plot ends (at least 6 more than topPadding)
 plotName2:
   title: "Title of the graph 2"
   filePath: "full-file-path-to-read"
   regexPattern: "regex-pattern-to-capture-single-group"
   maxLines: 10
-  leftPadding: 60
-  topPadding: 0
-  rightPadding: 120
-  bottomPadding: 15
 plotName3:
   title: "Title of the graph 3"
   filePath: "/some-path/sample-logs/file1.log"
   regexPattern: '^\d+,\d+,(\d+)$'
   maxLines: 10
-  leftPadding: 0
-  topPadding: 15
-  rightPadding: 60
-  bottomPadding: 30

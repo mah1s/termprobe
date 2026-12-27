@@ -1,6 +1,6 @@
 # Example
 
-`demo-config.yml` draws three plots from one log file: CPU, memory and latency. It needs a terminal of at least 80 columns by 24 rows.
+`demo-config.yml` draws three plots from one log file: CPU, memory and latency. The plots are laid out automatically to fit the terminal; 80 columns by 24 rows or more works well.
 
 TermProbe only plots lines added after it starts, so the example replays `sample.log` into a new file, one line per second. Run both commands from the repository root.
 
