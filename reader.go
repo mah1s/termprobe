@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"io"
-	"log"
 	"os"
 	"regexp"
 	"strconv"
@@ -11,13 +10,12 @@ import (
 )
 
 // ReadFile reads up to maxLines complete lines from startPos and sends exactly one response on ch.
+// re must have exactly one capture group, which LoadConfig makes sure of.
 // On error, the response still carries the plot name and the position to retry from.
-func ReadFile(fileToRead string, maxLines int, startPos int64, re string, configName string, ch chan<- DataResp) {
+func ReadFile(fileToRead string, maxLines int, startPos int64, re *regexp.Regexp, configName string, ch chan<- DataResp) {
 
 	resp := DataResp{ConfigName: configName, FileName: fileToRead, Position: startPos}
 	defer func() { ch <- resp }()
-
-	r := regexp.MustCompile(re)
 
 	file, err := os.Open(fileToRead)
 	if err != nil {
@@ -59,17 +57,12 @@ func ReadFile(fileToRead string, maxLines int, startPos int64, re string, config
 		// count only the lines processed, as fileReader reads ahead of them in the file
 		resp.Position += int64(len(line))
 
-		matches := r.FindStringSubmatch(strings.TrimSuffix(line, "\n"))
+		matches := re.FindStringSubmatch(strings.TrimSuffix(line, "\n"))
 
 		if len(matches) == 2 {
 			if fNum, err := strconv.ParseFloat(matches[1], 64); err == nil {
 				resp.Data = append(resp.Data, fNum)
 			}
-		}
-
-		if len(matches) > 2 {
-			// for future implementation - plot multiple data stream on a single graph
-			log.Fatal("Stopping: regex matched more than one group")
 		}
 
 		// ignore if line wasn't matched (i.e. length of matches less than 2)

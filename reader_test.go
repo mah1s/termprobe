@@ -6,16 +6,19 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
 
 const testPlot = "plot"
 
+var testRegex = regexp.MustCompile(`^(\d+)$`)
+
 // read runs a single ReadFile call and returns its response
 func read(path string, maxLines int, startPos int64) DataResp {
 	ch := make(chan DataResp, 1)
-	ReadFile(path, maxLines, startPos, `^(\d+)$`, testPlot, ch)
+	ReadFile(path, maxLines, startPos, testRegex, testPlot, ch)
 	return <-ch
 }
 

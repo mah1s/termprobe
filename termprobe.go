@@ -4,68 +4,49 @@ import (
 	"fmt"
 	"log"
 	"os"
-
-	"gopkg.in/yaml.v3"
 )
 
-type Configs struct {
-	Title         string `yaml:"title"`
-	FilePath      string `yaml:"filePath"`
-	RegexPattern  string `yaml:"regexPattern"`
-	MaxLines      int    `yaml:"maxLines"`
-	LeftPadding   int    `yaml:"leftPadding"`
-	TopPadding    int    `yaml:"topPadding"`
-	RightPadding  int    `yaml:"rightPadding"`
-	BottomPadding int    `yaml:"bottomPadding"`
-}
+const configFile = "config.yml"
 
 func main() {
-
-	configFile := "config.yml"
-
-	yamlFile, err := os.ReadFile(configFile)
-	if err != nil {
-		log.Fatalf("Failed to read config.yml file: %v", err)
+	// exit only from here, so that DrawGraph always gets to restore the terminal
+	if err := run(); err != nil {
+		log.Fatalf("Error: %v", err)
 	}
+}
 
-	configData := make(map[string]Configs)
-	e := yaml.Unmarshal(yamlFile, &configData)
-	if e != nil {
-		log.Fatalf("Error while performing Unmarshal: %v", e)
+func run() error {
+	configData, err := LoadConfig(configFile)
+	if err != nil {
+		return err
 	}
 
 	graphsData := make(map[string]Graphs)
 
 	for k, v := range configData {
 		fmt.Printf("Plotting: %s[\"%s\"]\n", k, v.Title)
-		var gm Graphs
-
-		// TODO: add checks to verify input
 
 		// get file size and set seek to its current size for first time read
 		// program will read from the current position and not from beginning
-		file, err := os.Open(v.FilePath)
+		fileStat, err := os.Stat(v.FilePath)
 		if err != nil {
-			log.Fatalf("failed to read file: %v", err)
+			return fmt.Errorf("%s: failed to get stats of file: %w", k, err)
 		}
-		fileStat, err := file.Stat()
-		if err != nil {
-			log.Fatalf("failed to get stats of file: %v", err)
+		if fileStat.IsDir() {
+			return fmt.Errorf("%s: filePath is a directory: %s", k, v.FilePath)
 		}
 
-		gm.ConfigName = k
-		gm.Title = v.Title
-		gm.StartFrom = fileStat.Size()
-		gm.Values = []float64{0, 0}
-		gm.LeftPadding = v.LeftPadding
-		gm.TopPadding = v.TopPadding
-		gm.RightPadding = v.RightPadding
-		gm.BottomPadding = v.BottomPadding
-		graphsData[k] = gm
-
-		file.Close()
+		graphsData[k] = Graphs{
+			ConfigName:    k,
+			Title:         v.Title,
+			StartFrom:     fileStat.Size(),
+			Values:        []float64{0, 0},
+			LeftPadding:   v.LeftPadding,
+			TopPadding:    v.TopPadding,
+			RightPadding:  v.RightPadding,
+			BottomPadding: v.BottomPadding,
+		}
 	}
 
-	DrawGraph(configData, graphsData)
-
+	return DrawGraph(configData, graphsData)
 }

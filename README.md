@@ -48,7 +48,7 @@ Git ignores both `config.yml` and files starting with `local-`.
 
 ## Configuration
 
-TermProbe reads `config.yml` from the directory you run it in. Each top-level key defines one plot, and you can define as many as you like. For a layout with several plots, start from [sample-config.yml](sample-config.yml) and replace every `filePath` and `regexPattern` with your own.
+TermProbe reads `config.yml` from the directory you run it in. Each top-level key defines one plot, and you can define as many as you like. For a layout with several plots, start from [sample-config.yml](sample-config.yml) and replace every `filePath` and `regexPattern` with your own. TermProbe checks the configuration at startup and lists any problems.
 
 | Key | Description |
 |---|---|
@@ -59,7 +59,7 @@ TermProbe reads `config.yml` from the directory you run it in. Each top-level ke
 | `leftPadding`, `topPadding` | Position of the plot's top-left corner |
 | `rightPadding`, `bottomPadding` | Position of the plot's bottom-right corner |
 
-Positions are measured in character cells from the top-left of the terminal, so a plot's width is `rightPadding - leftPadding`. Make each plot at least 10 cells wide.
+Positions are measured in character cells from the top-left of the terminal, so a plot's width is `rightPadding - leftPadding`. Each plot must be at least 10 cells wide and 6 cells high.
 
 Put regular expressions in single quotes. In double quotes, YAML needs every backslash doubled (`"cpu=(\\d+)"`).
 
@@ -75,7 +75,8 @@ Put regular expressions in single quotes. In double quotes, YAML needs every bac
 
 | File | Purpose |
 |---|---|
-| `termprobe.go` | Loads the configuration and starts the program |
+| `termprobe.go` | Starts the program |
+| `config.go` | Loads and validates the configuration |
 | `reader.go` | Reads new lines from a file and extracts the values |
 | `draw.go` | Runs the event loop and draws the plots |
 | `*_test.go` | Unit tests, kept next to the code they cover |

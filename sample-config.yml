@@ -1,5 +1,6 @@
 # Any number of plots can be defined
-# (but take terminal size into account when defining padding and width/height of plots)
+# (but take terminal size into account when defining position of plots)
+# Positions are measured in character cells from top left of the terminal
 
 
 plotName1:
@@ -7,10 +8,10 @@ plotName1:
   filePath: "full-file-path-to-read"
   regexPattern: "regex-pattern-to-capture-single-group"
   maxLines: 10
-  leftPadding: 0 # left position/coordinate in terminal to start plotting from
-  topPadding: 0 # top position in terminal to start plotting from
-  rightPadding: 60 # defines width of the plot (length of columns, measured in character cells)
-  bottomPadding: 15 # defines height of the plot (measured in character cells)
+  leftPadding: 0 # column where the plot starts
+  topPadding: 0 # row where the plot starts
+  rightPadding: 60 # column where the plot ends (at least 10 more than leftPadding)
+  bottomPadding: 15 # row where the plot ends (at least 6 more than topPadding)
 plotName2:
   title: "Title of the graph 2"
   filePath: "full-file-path-to-read"
@@ -26,6 +27,6 @@ plotName3:
   regexPattern: '^\d+,\d+,(\d+)$'
   maxLines: 10
   leftPadding: 0
-  topPadding: 30
+  topPadding: 15
   rightPadding: 60
-  bottomPadding: 15
+  bottomPadding: 30

@@ -2,7 +2,7 @@ package main
 
 import (
 	"errors"
-	"log"
+	"fmt"
 	"os"
 	"time"
 
@@ -29,14 +29,15 @@ type DataResp struct {
 	Error      error
 }
 
-// func DrawGraph(fileToRead string, title string, padding []int, maxLinesToRead int, startFrom int64, rePattern string) {
-func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) {
+// DrawGraph plots until the user quits, or until a read fails for a reason other than a missing file.
+// The terminal is restored before it returns.
+func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error {
 
 	ch := make(chan DataResp)
 
 	// initialize termui
 	if err := ui.Init(); err != nil {
-		log.Fatalf("failed to initialize termui: %v", err)
+		return fmt.Errorf("failed to initialize termui: %w", err)
 	}
 	defer ui.Close()
 
@@ -66,18 +67,18 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) {
 		case e := <-uiEvents:
 			switch e.ID {
 			case "q", "<C-c>":
-				return
+				return nil
 			}
 		case <-ticker:
 			for k, v := range configData {
-				go ReadFile(v.FilePath, v.MaxLines, graphsMap[k].StartFrom, v.RegexPattern, k, ch)
+				go ReadFile(v.FilePath, v.MaxLines, graphsMap[k].StartFrom, v.Regex, k, ch)
 			}
 
 			for range configData {
 				dataResp := <-ch
 
 				if dataResp.Error != nil && !errors.Is(dataResp.Error, os.ErrNotExist) {
-					log.Fatalf("Error: %v", dataResp.Error)
+					return fmt.Errorf("%s: failed to read file: %w", dataResp.ConfigName, dataResp.Error)
 				}
 
 				graphsMap[dataResp.ConfigName] = updateGraph(graphsMap[dataResp.ConfigName], dataResp)
@@ -103,7 +104,7 @@ func updateGraph(graph Graphs, dataResp DataResp) Graphs {
 		graph.Values = append(graph.Values, dataResp.Data...)
 
 		// reduce data size by removing old data to fit into the plot area for visibility
-		visiblePoints := (graph.RightPadding - 8) - graph.LeftPadding
+		visiblePoints := graph.RightPadding - graph.LeftPadding - plotSideColumns
 		if len(graph.Values) > visiblePoints {
 			graph.Values = graph.Values[(len(graph.Values) - visiblePoints):]
 		}
