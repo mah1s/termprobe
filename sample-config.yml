@@ -22,8 +22,8 @@ plotName2:
   bottomPadding: 15
 plotName3:
   title: "Title of the graph 3"
-  filePath: "/Users/mahi/my-artifacts/dev/sample-logs/file1.log"
-  regexPattern: "^\\d+,\\d+,(\\d+)$"
+  filePath: "/some-path/sample-logs/file1.log"
+  regexPattern: '^\d+,\d+,(\d+)$'
   maxLines: 10
   leftPadding: 0
   topPadding: 30
