@@ -57,7 +57,7 @@ To place plots yourself, set the four position keys on every plot. A config can'
 
 - Only lines added after TermProbe starts are plotted.
 - Files are checked once a second. If lines arrive faster than `maxLines` per second, the plot falls behind, so raise `maxLines` for busy files.
-- A line is read once it ends with a newline. Lines that don't match the pattern are skipped.
+- A line is read once it ends with a newline. Lines that don't match the pattern are skipped, and so are negative values, which can't be plotted yet.
 - If a file is deleted while TermProbe is running, its plot stays on screen and resumes when the file is back.
 - If a file shrinks, for example after log rotation, reading resumes from its new end.
 
