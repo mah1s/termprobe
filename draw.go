@@ -76,38 +76,38 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) {
 			for range configData {
 				dataResp := <-ch
 
-				var graph Graphs
-
-				if errors.Is(dataResp.Error, os.ErrNotExist) {
-					// TODO: ignore if file does not exist, for now
-				} else if dataResp.Error != nil {
+				if dataResp.Error != nil && !errors.Is(dataResp.Error, os.ErrNotExist) {
 					log.Fatalf("Error: %v", dataResp.Error)
 				}
 
-				// reset StartFrom to the data position read so far
-				graph.StartFrom = dataResp.Position
-
-				// append data for plotting if matches were found
-				graph.Values = graphsMap[dataResp.ConfigName].Values
-				if len(dataResp.Data) > 0 {
-					graph.Values = append(graph.Values, dataResp.Data...)
-
-					// reduce data size by removing old data to fit into the plot area for visibility
-					visiblePoints := (graphsMap[dataResp.ConfigName].RightPadding - 8) - graphsMap[dataResp.ConfigName].LeftPadding
-					if len(graph.Values) > visiblePoints {
-						graph.Values = graph.Values[(len(graph.Values) - visiblePoints):]
-					}
-				}
-
-				graph.Title = graphsMap[dataResp.ConfigName].Title
-				graph.LeftPadding = graphsMap[dataResp.ConfigName].LeftPadding
-				graph.TopPadding = graphsMap[dataResp.ConfigName].TopPadding
-				graph.RightPadding = graphsMap[dataResp.ConfigName].RightPadding
-				graph.BottomPadding = graphsMap[dataResp.ConfigName].BottomPadding
-				graphsMap[dataResp.ConfigName] = graph
+				graphsMap[dataResp.ConfigName] = updateGraph(graphsMap[dataResp.ConfigName], dataResp)
 			}
 
 			plot(graphsMap)
 		}
 	}
+}
+
+// updateGraph returns the graph with the data and position from a read applied.
+// The graph is left as is if the read failed, e.g. when the file does not exist for now.
+func updateGraph(graph Graphs, dataResp DataResp) Graphs {
+	if dataResp.Error != nil {
+		return graph
+	}
+
+	// reset StartFrom to the data position read so far
+	graph.StartFrom = dataResp.Position
+
+	// append data for plotting if matches were found
+	if len(dataResp.Data) > 0 {
+		graph.Values = append(graph.Values, dataResp.Data...)
+
+		// reduce data size by removing old data to fit into the plot area for visibility
+		visiblePoints := (graph.RightPadding - 8) - graph.LeftPadding
+		if len(graph.Values) > visiblePoints {
+			graph.Values = graph.Values[(len(graph.Values) - visiblePoints):]
+		}
+	}
+
+	return graph
 }
