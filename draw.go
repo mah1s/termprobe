@@ -2,7 +2,7 @@ package main
 
 import (
 	"errors"
-	"log"
+	"fmt"
 	"os"
 	"time"
 
@@ -29,14 +29,15 @@ type DataResp struct {
 	Error      error
 }
 
-// func DrawGraph(fileToRead string, title string, padding []int, maxLinesToRead int, startFrom int64, rePattern string) {
-func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) {
+// DrawGraph plots until the user quits, or until a read fails for a reason other than a missing file.
+// The terminal is restored before it returns.
+func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error {
 
 	ch := make(chan DataResp)
 
 	// initialize termui
 	if err := ui.Init(); err != nil {
-		log.Fatalf("failed to initialize termui: %v", err)
+		return fmt.Errorf("failed to initialize termui: %w", err)
 	}
 	defer ui.Close()
 
@@ -66,48 +67,48 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) {
 		case e := <-uiEvents:
 			switch e.ID {
 			case "q", "<C-c>":
-				return
+				return nil
 			}
 		case <-ticker:
 			for k, v := range configData {
-				go ReadFile(v.FilePath, v.MaxLines, graphsMap[k].StartFrom, v.RegexPattern, k, ch)
+				go ReadFile(v.FilePath, v.MaxLines, graphsMap[k].StartFrom, v.Regex, k, ch)
 			}
 
 			for range configData {
 				dataResp := <-ch
 
-				var graph Graphs
-
-				if errors.Is(dataResp.Error, os.ErrNotExist) {
-					// TODO: ignore if file does not exist, for now
-				} else if dataResp.Error != nil {
-					log.Fatalf("Error: %v", dataResp.Error)
+				if dataResp.Error != nil && !errors.Is(dataResp.Error, os.ErrNotExist) {
+					return fmt.Errorf("%s: failed to read file: %w", dataResp.ConfigName, dataResp.Error)
 				}
 
-				// reset StartFrom to the data position read so far
-				graph.StartFrom = dataResp.Position
-
-				// append data for plotting if matches were found
-				graph.Values = graphsMap[dataResp.ConfigName].Values
-				if len(dataResp.Data) > 0 {
-					graph.Values = append(graph.Values, dataResp.Data...)
-
-					// reduce data size by removing old data to fit into the plot area for visibility
-					visiblePoints := (graphsMap[dataResp.ConfigName].RightPadding - 8) - graphsMap[dataResp.ConfigName].LeftPadding
-					if len(graph.Values) > visiblePoints {
-						graph.Values = graph.Values[(len(graph.Values) - visiblePoints):]
-					}
-				}
-
-				graph.Title = graphsMap[dataResp.ConfigName].Title
-				graph.LeftPadding = graphsMap[dataResp.ConfigName].LeftPadding
-				graph.TopPadding = graphsMap[dataResp.ConfigName].TopPadding
-				graph.RightPadding = graphsMap[dataResp.ConfigName].RightPadding
-				graph.BottomPadding = graphsMap[dataResp.ConfigName].BottomPadding
-				graphsMap[dataResp.ConfigName] = graph
+				graphsMap[dataResp.ConfigName] = updateGraph(graphsMap[dataResp.ConfigName], dataResp)
 			}
 
 			plot(graphsMap)
 		}
 	}
+}
+
+// updateGraph returns the graph with the data and position from a read applied.
+// The graph is left as is if the read failed, e.g. when the file does not exist for now.
+func updateGraph(graph Graphs, dataResp DataResp) Graphs {
+	if dataResp.Error != nil {
+		return graph
+	}
+
+	// reset StartFrom to the data position read so far
+	graph.StartFrom = dataResp.Position
+
+	// append data for plotting if matches were found
+	if len(dataResp.Data) > 0 {
+		graph.Values = append(graph.Values, dataResp.Data...)
+
+		// reduce data size by removing old data to fit into the plot area for visibility
+		visiblePoints := graph.RightPadding - graph.LeftPadding - plotSideColumns
+		if len(graph.Values) > visiblePoints {
+			graph.Values = graph.Values[(len(graph.Values) - visiblePoints):]
+		}
+	}
+
+	return graph
 }
