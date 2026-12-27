@@ -16,50 +16,36 @@ TermProbe plots data from log files in the terminal, in real time. It watches on
    cd termprobe
    ```
 
-2. Create a file named `config.yml` in the repository root:
-
-   ```yaml
-   cpu:
-     title: "CPU"
-     filePath: "local-demo.log"
-     regexPattern: 'cpu=(\d+)'
-     maxLines: 10
-     leftPadding: 0
-     topPadding: 0
-     rightPadding: 60
-     bottomPadding: 15
-   ```
-
-3. Write some sample data to the log file, and leave this running (bash or zsh):
+2. Replay the sample log into a new file, one line per second, and leave this running:
 
    ```sh
-   while true; do echo "cpu=$((RANDOM % 100))"; sleep 1; done >> local-demo.log
+   while read -r line; do echo "$line"; sleep 1; done < examples/sample.log >> local-demo.log
    ```
 
-4. In a second terminal, from the same directory, start TermProbe:
+3. In a second terminal, from the same directory, start TermProbe with the example configuration:
 
    ```sh
-   go run .
+   go run . -config examples/demo-config.yml
    ```
 
-Press `q` or `Ctrl-C` to quit.
+You should see three plots, which need a terminal of at least 80 columns by 24 rows. Press `q` or `Ctrl-C` to quit.
 
-Git ignores both `config.yml` and files starting with `local-`.
+To plot your own files, copy [sample-config.yml](sample-config.yml) to `config.yml`, edit it as described below, and run `go run .`. Git ignores `config.yml` and files starting with `local-`.
 
 ## Configuration
 
-TermProbe reads `config.yml` from the directory you run it in. Each top-level key defines one plot, and you can define as many as you like. For a layout with several plots, start from [sample-config.yml](sample-config.yml) and replace every `filePath` and `regexPattern` with your own. TermProbe checks the configuration at startup and lists any problems.
+TermProbe reads `config.yml` from the directory you run it in. Use `-config <path>` to choose another file. Each top-level key defines one plot, and you can define as many as you like. TermProbe checks the configuration at startup and lists any problems.
 
 | Key | Description |
 |---|---|
 | `title` | Title shown on the plot |
-| `filePath` | File to watch. It must exist when TermProbe starts |
+| `filePath` | File to watch. It must exist when TermProbe starts. Relative paths start from the directory you run TermProbe in |
 | `regexPattern` | [Go regular expression](https://pkg.go.dev/regexp/syntax) with exactly one capture group, which must capture a number |
 | `maxLines` | Maximum number of lines to read per second. Must be greater than 0 |
 | `leftPadding`, `topPadding` | Position of the plot's top-left corner |
 | `rightPadding`, `bottomPadding` | Position of the plot's bottom-right corner |
 
-Positions are measured in character cells from the top-left of the terminal, so a plot's width is `rightPadding - leftPadding`. Each plot must be at least 10 cells wide and 6 cells high.
+Positions are measured in character cells from the top-left of the terminal, so a plot's width is `rightPadding - leftPadding`. Each plot must be at least 10 cells wide and 6 cells high. If plots overlap, the one whose key comes last alphabetically is on top.
 
 Put regular expressions in single quotes. In double quotes, YAML needs every backslash doubled (`"cpu=(\\d+)"`).
 
@@ -79,6 +65,7 @@ Put regular expressions in single quotes. In double quotes, YAML needs every bac
 | `config.go` | Loads and validates the configuration |
 | `reader.go` | Reads new lines from a file and extracts the values |
 | `draw.go` | Runs the event loop and draws the plots |
+| `examples/` | Sample log and a configuration to plot it |
 | `*_test.go` | Unit tests, kept next to the code they cover |
 
 Once a second, the event loop in `draw.go` starts one `ReadFile` goroutine per plot, collects one response from each over a channel, and redraws the plots.

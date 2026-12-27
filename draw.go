@@ -44,10 +44,14 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error
 	uiEvents := ui.PollEvents()
 	ticker := time.NewTicker(1 * time.Second).C
 
-	// call plot on ticker
+	// draw in the same order every time, so that overlapping plots do not flicker
+	names := plotNames(configData)
+
+	// call plot on ticker and on resize
 	plot := func(graph map[string]Graphs) {
 		drawables := make([]ui.Drawable, 0, len(graph))
-		for _, g := range graph {
+		for _, name := range names {
+			g := graph[name]
 			p := widgets.NewPlot()
 			p.Title = g.Title
 			p.Data = make([][]float64, 1)
@@ -68,6 +72,10 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error
 			switch e.ID {
 			case "q", "<C-c>":
 				return nil
+			case "<Resize>":
+				// do not wait for the next tick to redraw
+				ui.Clear()
+				plot(graphsMap)
 			}
 		case <-ticker:
 			for k, v := range configData {

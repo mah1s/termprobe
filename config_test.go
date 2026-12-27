@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -85,5 +86,33 @@ func TestLoadConfigMissingFile(t *testing.T) {
 	_, err := LoadConfig(filepath.Join(t.TempDir(), "missing.yml"))
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("error = %v, want os.ErrNotExist", err)
+	}
+}
+
+func TestPlotNamesAreSorted(t *testing.T) {
+	got := plotNames(map[string]Configs{"c": {}, "a": {}, "d": {}, "b": {}})
+	if want := []string{"a", "b", "c", "d"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// the example should keep working as the config format changes
+func TestExampleMatchesSampleLog(t *testing.T) {
+	configData, err := LoadConfig(filepath.Join("examples", "demo-config.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, err := os.ReadFile(filepath.Join("examples", "sample.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(content)), "\n")
+
+	for _, name := range plotNames(configData) {
+		resp := make(chan DataResp, 1)
+		ReadFile(filepath.Join("examples", "sample.log"), len(lines), 0, configData[name].Regex, name, resp)
+		if got := len((<-resp).Data); got != len(lines) {
+			t.Errorf("%s: read %d values from %d lines", name, got, len(lines))
+		}
 	}
 }

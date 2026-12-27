@@ -71,6 +71,16 @@ func LoadConfig(path string) (map[string]Configs, error) {
 	return configData, nil
 }
 
+// plotNames returns the names of the plots in sorted order, as the order of a map is random
+func plotNames(configData map[string]Configs) []string {
+	names := make([]string, 0, len(configData))
+	for name := range configData {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // compilePattern compiles a pattern, which must have exactly one capture group
 func compilePattern(pattern string) (*regexp.Regexp, error) {
 	if pattern == "" {
