@@ -4,10 +4,30 @@ TermProbe plots data from log files in the terminal, in real time. It watches on
 
 ## Requirements
 
-- Go 1.20 or later
+- macOS or Linux
 - A terminal with room for your plots: each needs at least 10 columns by 6 rows
 
+## Install
+
+Download the archive for your platform from the [latest release](https://github.com/mah1s/termprobe/releases/latest) and unpack it. It contains the `termprobe` program and a sample configuration. On macOS, `darwin_arm64` is for Apple silicon and `darwin_amd64` is for Intel.
+
+The macOS binary isn't notarized by Apple, so macOS may refuse to open it if you downloaded it with a browser. To allow it, run this in the unpacked directory:
+
+```sh
+xattr -d com.apple.quarantine termprobe
+```
+
+With Go 1.20 or later, you can install from source instead:
+
+```sh
+go install github.com/mah1s/termprobe@latest
+```
+
+`termprobe -version` prints the installed version.
+
 ## Quick start
+
+This runs TermProbe from source with sample data, and needs Go 1.20 or later.
 
 1. Clone the repository:
 
@@ -80,12 +100,25 @@ Common tasks are in the `Makefile`:
 | Command | What it does |
 |---|---|
 | `make build` | Builds the binary as `dist/termprobe` |
+| `make release` | Builds the release archives for all platforms in `dist/release` |
 | `make clean` | Deletes the `dist` directory |
 | `make test` | Runs the tests with the race detector |
 | `make fmt` | Formats the code |
 | `make check` | Checks formatting, then runs `go vet` and the tests |
 
-Run `make check` before submitting a change. GitHub Actions runs it on every pull request too, along with `make build`, on Linux and macOS with Go 1.20 and the latest version.
+Run `make check` before submitting a change. GitHub Actions runs it on every pull request too, along with `make build` and `make release`, on Linux and macOS with Go 1.20 and the latest version.
+
+### Releasing
+
+The git tag is the version; no file needs updating. Versions follow [semantic versioning](https://semver.org). Once the checks pass on `main`, tag it and push the tag:
+
+```sh
+git checkout main && git pull
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin v0.1.0
+```
+
+GitHub Actions then runs the checks, builds the archives and publishes the release. A tag with a suffix, such as `v0.1.0-rc.1`, becomes a pre-release. Don't move or reuse a published tag; release a new version instead.
 
 ## License
 

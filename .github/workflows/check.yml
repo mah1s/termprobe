@@ -25,3 +25,5 @@ jobs:
           go-version: ${{ matrix.go }}
       - run: make check
       - run: make build
+      # find packaging problems before a version is tagged
+      - run: make release
