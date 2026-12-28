@@ -19,6 +19,7 @@ config.yml
 
 # Local builds
 termprobe
+/dist/
 
 # Local design notes
 design-local.md
