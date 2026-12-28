@@ -91,8 +91,18 @@ func TestPieChartDraw(t *testing.T) {
 func TestPieChartDrawsUnusualData(t *testing.T) {
 	long := strings.Repeat("long text ", 50)
 	for _, texts := range [][]string{nil, {""}, {long}, {long, "b", "c", "d", "e", "f", "g"}, {"日本語", "\xff\x1b"}} {
-		for _, rect := range []image.Rectangle{image.Rect(0, 0, minPlotWidth, minPlotHeight), image.Rect(5, 3, 85, 27)} {
+		for _, rect := range []image.Rectangle{{Max: plotTypes["pie"].minSize}, image.Rect(5, 3, 85, 27)} {
 			drawGraph("pie", Graphs{Texts: texts}, rect)
+		}
+	}
+}
+
+func TestPieChartSmallestSizeIsReadable(t *testing.T) {
+	texts := repeat(map[string]int{"200": 10, "201": 9, "301": 8, "404": 7, "500": 6, "503": 5, "504": 4})
+	rows := strings.Join(drawGraph("pie", Graphs{Texts: texts}, image.Rectangle{Max: plotTypes["pie"].minSize}), "\n")
+	for _, want := range []string{"█ 200  20%│", "█ 500  12%│", "18%│"} {
+		if !strings.Contains(rows, want) {
+			t.Errorf("legend does not contain %q:\n%s", want, rows)
 		}
 	}
 }

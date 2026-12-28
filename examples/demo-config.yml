@@ -1,4 +1,4 @@
-# Three plots from one log file, laid out automatically
+# One plot of each type from the same log file, laid out automatically
 # See README.md in this directory for how to run it
 
 cpu:
@@ -6,13 +6,22 @@ cpu:
   filePath: "local-demo.log"
   regexPattern: 'cpu=(\d+)'
   maxLines: 10
+  type: line
 memory:
   title: "Memory MB"
   filePath: "local-demo.log"
   regexPattern: 'mem=(\d+\.\d+)'
   maxLines: 10
+  type: scatter
 latency:
   title: "Latency ms"
   filePath: "local-demo.log"
   regexPattern: 'latency=(\d+)ms'
   maxLines: 10
+  type: bar
+status:
+  title: "Status codes"
+  filePath: "local-demo.log"
+  regexPattern: 'status=(\d+)'
+  maxLines: 10
+  type: pie

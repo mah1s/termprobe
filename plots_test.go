@@ -14,7 +14,7 @@ func draw(plotType string, values []float64, rect image.Rectangle) []string {
 }
 
 func drawGraph(plotType string, graph Graphs, rect image.Rectangle) []string {
-	drawable := plotTypes[plotType](graph, rect)
+	drawable := plotTypes[plotType].draw(graph, rect)
 	buf := ui.NewBuffer(drawable.GetRect())
 	drawable.Draw(buf)
 
@@ -42,9 +42,10 @@ func TestPlotTypesDrawUnusualData(t *testing.T) {
 	data := map[string][]float64{
 		"none": nil, "one": {5}, "zero": {0}, "zeros": {0, 0, 0}, "tiny": {1e-300, 0}, "huge": {1e300, 1}, "many": many,
 	}
-	rects := []image.Rectangle{image.Rect(0, 0, minPlotWidth, minPlotHeight), image.Rect(5, 3, 85, 27)}
 
 	for plotType := range plotTypes {
+		smallest := image.Rectangle{Max: plotTypes[plotType].minSize}
+		rects := []image.Rectangle{smallest, image.Rect(5, 3, 85, 27)}
 		for name, values := range data {
 			for _, rect := range rects {
 				t.Run(plotType+"/"+name, func(t *testing.T) {

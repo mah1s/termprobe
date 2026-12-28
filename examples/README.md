@@ -1,6 +1,6 @@
 # Example
 
-`demo-config.yml` draws three plots from one log file: CPU, memory and latency. The plots are laid out automatically to fit the terminal; 80 columns by 24 rows or more works well.
+`demo-config.yml` draws one plot of each type from the same log file: CPU as a line, memory as a scatter plot, latency as bars, and status codes as a pie. The plots are laid out automatically to fit the terminal; 80 columns by 24 rows or more works well.
 
 TermProbe only plots lines added after it starts, so the example replays `sample.log` into a new file, one line per second. Run both commands from the repository root.
 

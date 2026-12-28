@@ -56,6 +56,7 @@ func TestLoadConfigInvalid(t *testing.T) {
 		{"no maxLines", "  maxLines: 10\n", "", "plot: maxLines must be greater than 0"},
 		{"unknown type", "  maxLines: 10\n", "  maxLines: 10\n  type: pi\n", `plot: type "pi" is unknown, use one of: bar, line, pie, scatter`},
 		{"too narrow", "rightPadding: 15", "rightPadding: 14", "plot: rightPadding (14) must be at least 10 more than leftPadding (5)"},
+		{"too narrow for type", "  maxLines: 10\n", "  maxLines: 10\n  type: pie\n", "plot: rightPadding (15) must be at least 22 more than leftPadding (5) for type pie"},
 		{"too short", "bottomPadding: 8", "bottomPadding: 7", "plot: bottomPadding (7) must be at least 6 more than topPadding (2)"},
 		{"swapped corners", "topPadding: 2", "topPadding: 20", "plot: bottomPadding (8) must be"},
 		{"empty", validConfig, "", "no plots defined"},

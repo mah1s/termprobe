@@ -19,14 +19,27 @@ const (
 
 	// longest text returned by shortNumber
 	maxNumberLength = 4
+
+	// columns taken up by the border and the y axis labels of line and scatter plots
+	plotSideColumns = 8
 )
 
-// plotTypes has the function that draws each type of plot allowed in the config
-var plotTypes = map[string]func(Graphs, image.Rectangle) ui.Drawable{
-	"line":    newLinePlot,
-	"scatter": newScatterPlot,
-	"bar":     newBarChart,
-	"pie":     newPieChart,
+type plotType struct {
+	draw func(Graphs, image.Rectangle) ui.Drawable
+
+	// smallest size that is readable, and that termui can draw
+	minSize image.Point
+}
+
+// plotTypes has each type of plot allowed in the config
+var plotTypes = map[string]plotType{
+	// 2 points and 2 rows for the line
+	"line":    {newLinePlot, image.Pt(plotSideColumns+2, 6)},
+	"scatter": {newScatterPlot, image.Pt(plotSideColumns+2, 6)},
+	// 3 bars
+	"bar": {newBarChart, image.Pt(2+3*barWidth+2*barGap, 6)},
+	// a legend with 3 characters for each text, and a row for each slice
+	"pie": {newPieChart, image.Pt(2+2*(2+3+1+percentWidth), 2+len(pieColors)+1)},
 }
 
 // plotTypeNames returns the allowed types as text, for error messages

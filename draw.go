@@ -66,8 +66,8 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error
 
 		drawables := make([]ui.Drawable, 0, len(graph))
 		for _, name := range names {
-			newPlot := plotTypes[configData[name].Type]
-			drawables = append(drawables, newPlot(graph[name], rects[name]))
+			plotType := plotTypes[configData[name].Type]
+			drawables = append(drawables, plotType.draw(graph[name], rects[name]))
 		}
 		ui.Render(drawables...)
 	}
