@@ -9,7 +9,13 @@ import (
 
 func main() {
 	configFile := flag.String("config", "config.yml", "path of the config file")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Println(programVersion())
+		return
+	}
 
 	// exit only from here, so that DrawGraph always gets to restore the terminal
 	if err := run(*configFile); err != nil {

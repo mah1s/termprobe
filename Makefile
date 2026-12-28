@@ -1,8 +1,15 @@
-.PHONY: build clean test fmt check
+.PHONY: build release clean test fmt check
+
+# from the latest git tag, such as v0.1.0, or v0.1.0-3-g7abb3a9 for 3 commits after it
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 # build the binary for this machine as dist/termprobe
 build:
-	go build -o dist/termprobe .
+	go build -ldflags "-X main.version=$(VERSION)" -o dist/termprobe .
+
+# build the archives for all platforms in dist/release
+release:
+	scripts/release.sh "$(VERSION)"
 
 clean:
 	rm -rf dist
