@@ -132,3 +132,19 @@ func TestReadFileSkipsValuesThatCannotBePlotted(t *testing.T) {
 	// skipped lines still count as read
 	checkResp(t, <-ch, []float64{1, 0, 2.5}, int64(len(content)))
 }
+
+func TestReadFileReturnsTextOfEveryMatch(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "log")
+	writeFile(t, path, "level=info\r\nno match\nlevel=-5\nlevel=\nlevel=7\n")
+
+	ch := make(chan DataResp, 1)
+	ReadFile(path, 20, 0, regexp.MustCompile(`^level=(.*)$`), testPlot, ch)
+	resp := <-ch
+
+	if want := []string{"info", "-5", "", "7"}; !reflect.DeepEqual(resp.Texts, want) {
+		t.Errorf("Texts = %q, want %q", resp.Texts, want)
+	}
+	if want := []float64{7}; !reflect.DeepEqual(resp.Data, want) {
+		t.Errorf("Data = %v, want %v", resp.Data, want)
+	}
+}

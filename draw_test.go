@@ -46,3 +46,12 @@ func TestLastValues(t *testing.T) {
 		t.Errorf("got %v, want all values", got)
 	}
 }
+
+func TestUpdateGraphKeepsLatestTexts(t *testing.T) {
+	graph := Graphs{Texts: make([]string, maxTexts)}
+
+	got := updateGraph(graph, DataResp{Texts: []string{"a", "b"}}).Texts
+	if len(got) != maxTexts || got[maxTexts-1] != "b" {
+		t.Errorf("got %d texts ending in %q, want %d ending in b", len(got), got[len(got)-1], maxTexts)
+	}
+}

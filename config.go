@@ -25,6 +25,7 @@ type Configs struct {
 	FilePath      string `yaml:"filePath"`
 	RegexPattern  string `yaml:"regexPattern"`
 	MaxLines      int    `yaml:"maxLines"`
+	Type          string `yaml:"type"`
 	LeftPadding   int    `yaml:"leftPadding"`
 	TopPadding    int    `yaml:"topPadding"`
 	RightPadding  int    `yaml:"rightPadding"`
@@ -61,6 +62,9 @@ func LoadConfig(path string) (map[string]Configs, error) {
 	var problems []string
 	for name, config := range configData {
 		config.Order = order[name]
+		if config.Type == "" {
+			config.Type = defaultPlotType
+		}
 		regex, err := compilePattern(config.RegexPattern)
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", name, err))
@@ -154,6 +158,9 @@ func (c Configs) validate() []string {
 	}
 	if c.MaxLines <= 0 {
 		problems = append(problems, fmt.Sprintf("maxLines must be greater than 0, got %d", c.MaxLines))
+	}
+	if _, ok := plotTypes[c.Type]; !ok {
+		problems = append(problems, fmt.Sprintf("type %q is unknown, use one of: %s", c.Type, plotTypeNames()))
 	}
 	if !c.hasPosition() {
 		return problems

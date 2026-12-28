@@ -54,6 +54,7 @@ func TestLoadConfigInvalid(t *testing.T) {
 		{"two groups", `cpu=`, `(cpu)=`, "plot: regexPattern must have exactly one capture group, found 2"},
 		{"no file", `"some.log"`, `""`, "plot: filePath is missing"},
 		{"no maxLines", "  maxLines: 10\n", "", "plot: maxLines must be greater than 0"},
+		{"unknown type", "  maxLines: 10\n", "  maxLines: 10\n  type: pi\n", `plot: type "pi" is unknown, use one of: bar, line, pie, scatter`},
 		{"too narrow", "rightPadding: 15", "rightPadding: 14", "plot: rightPadding (14) must be at least 10 more than leftPadding (5)"},
 		{"too short", "bottomPadding: 8", "bottomPadding: 7", "plot: bottomPadding (7) must be at least 6 more than topPadding (2)"},
 		{"swapped corners", "topPadding: 2", "topPadding: 20", "plot: bottomPadding (8) must be"},
@@ -133,6 +134,18 @@ func TestExampleMatchesSampleLog(t *testing.T) {
 		ReadFile(filepath.Join("examples", "sample.log"), len(lines), 0, configData[name].Regex, name, resp)
 		if got := len((<-resp).Data); got != len(lines) {
 			t.Errorf("%s: read %d values from %d lines", name, got, len(lines))
+		}
+	}
+}
+
+func TestLoadConfigPlotType(t *testing.T) {
+	configData, err := loadConfig(t, plotYAML("unset", "")+plotYAML("set", ", type: line"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"unset", "set"} {
+		if got := configData[name].Type; got != "line" {
+			t.Errorf("%s: Type = %q, want line", name, got)
 		}
 	}
 }

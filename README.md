@@ -89,7 +89,8 @@ To place plots yourself, set the four position keys on every plot. A config can'
 | `config.go` | Loads and validates the configuration |
 | `reader.go` | Reads new lines from a file and extracts the values |
 | `layout.go` | Works out where each plot goes |
-| `draw.go` | Runs the event loop and draws the plots |
+| `plots.go`, `pie.go` | Draw each type of plot |
+| `draw.go` | Runs the event loop |
 | `examples/` | Sample log and a configuration to plot it |
 | `*_test.go` | Unit tests, kept next to the code they cover |
 
@@ -107,18 +108,6 @@ Common tasks are in the `Makefile`:
 | `make check` | Checks formatting, then runs `go vet` and the tests |
 
 Run `make check` before submitting a change. GitHub Actions runs it on every pull request too, along with `make build` and `make release`, on Linux and macOS with Go 1.20 and the latest version.
-
-### Releasing
-
-The git tag is the version; no file needs updating. Versions follow [semantic versioning](https://semver.org). Once the checks pass on `main`, tag it and push the tag:
-
-```sh
-git checkout main && git pull
-git tag -a v0.1.0 -m "v0.1.0"
-git push origin v0.1.0
-```
-
-GitHub Actions then runs the checks, builds the archives and publishes the release. A tag with a suffix, such as `v0.1.0-rc.1`, becomes a pre-release. Don't move or reuse a published tag; release a new version instead.
 
 ## License
 
