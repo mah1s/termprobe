@@ -75,19 +75,17 @@ To place plots yourself, set the four position keys on every plot. A config can'
 
 Once a second, the event loop in `draw.go` starts one `ReadFile` goroutine per plot, collects one response from each over a channel, and redraws the plots.
 
-Build a binary:
+Common tasks are in the `Makefile`:
 
-```sh
-go build
-```
+| Command | What it does |
+|---|---|
+| `make build` | Builds the binary as `dist/termprobe` |
+| `make clean` | Deletes the `dist` directory |
+| `make test` | Runs the tests with the race detector |
+| `make fmt` | Formats the code |
+| `make check` | Checks formatting, then runs `go vet` and the tests |
 
-Before submitting a change, format the code and run the checks:
-
-```sh
-gofmt -w .
-go vet ./...
-go test -race ./...
-```
+Run `make check` before submitting a change.
 
 ## License
 
