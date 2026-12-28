@@ -20,7 +20,11 @@ func plotRects(configData map[string]Configs, names []string, width int, height 
 		return rects, true
 	}
 
-	grid, ok := gridRects(len(names), width, height)
+	minSizes := make([]image.Point, len(names))
+	for i, name := range names {
+		minSizes[i] = plotTypes[configData[name].Type].minSize
+	}
+	grid, ok := gridRects(minSizes, width, height)
 	if !ok {
 		return nil, false
 	}
@@ -30,14 +34,27 @@ func plotRects(configData map[string]Configs, names []string, width int, height 
 	return rects, true
 }
 
-// gridRects splits the terminal into a grid of count plots, filled row by row.
+// gridRects splits the terminal into a grid with a plot for each of the minimum sizes, filled row by row.
 // The grid is as close to square as the terminal allows, and plots in the last row widen to fill it.
-// It returns false if there is no grid in which every plot has the minimum size.
-func gridRects(count int, width int, height int) ([]image.Rectangle, bool) {
-	columns, ok := gridColumns(count, width, height)
-	if !ok {
-		return nil, false
+// It returns false if there is no grid in which every plot has its minimum size.
+func gridRects(minSizes []image.Point, width int, height int) ([]image.Rectangle, bool) {
+	count := len(minSizes)
+	square := int(math.Ceil(math.Sqrt(float64(count))))
+	for distance := 0; distance < count; distance++ {
+		for _, columns := range []int{square - distance, square + distance} {
+			if columns < 1 || columns > count {
+				continue
+			}
+			if rects := splitRects(count, columns, width, height); allFit(rects, minSizes) {
+				return rects, true
+			}
+		}
 	}
+	return nil, false
+}
+
+// splitRects splits the terminal into count plots with the given number of columns
+func splitRects(count int, columns int, width int, height int) []image.Rectangle {
 	rows := (count + columns - 1) / columns
 
 	rects := make([]image.Rectangle, 0, count)
@@ -53,22 +70,15 @@ func gridRects(count int, width int, height int) ([]image.Rectangle, bool) {
 			))
 		}
 	}
-	return rects, true
+	return rects
 }
 
-// gridColumns returns the number of columns closest to a square grid that gives every plot the minimum size
-func gridColumns(count int, width int, height int) (int, bool) {
-	square := int(math.Ceil(math.Sqrt(float64(count))))
-	for distance := 0; distance < count; distance++ {
-		for _, columns := range []int{square - distance, square + distance} {
-			if columns < 1 || columns > count {
-				continue
-			}
-			rows := (count + columns - 1) / columns
-			if width/columns >= minPlotWidth && height/rows >= minPlotHeight {
-				return columns, true
-			}
+// allFit tells if each of the rects has its minimum size
+func allFit(rects []image.Rectangle, minSizes []image.Point) bool {
+	for i, rect := range rects {
+		if rect.Dx() < minSizes[i].X || rect.Dy() < minSizes[i].Y {
+			return false
 		}
 	}
-	return 0, false
+	return true
 }

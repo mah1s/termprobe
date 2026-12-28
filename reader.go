@@ -11,6 +11,7 @@ import (
 )
 
 // ReadFile reads up to maxLines complete lines from startPos and sends exactly one response on ch.
+// The response has the captured text of every match, and the value of those that are a number.
 // re must have exactly one capture group, which LoadConfig makes sure of.
 // On error, the response still carries the plot name and the position to retry from.
 func ReadFile(fileToRead string, maxLines int, startPos int64, re *regexp.Regexp, configName string, ch chan<- DataResp) {
@@ -61,6 +62,8 @@ func ReadFile(fileToRead string, maxLines int, startPos int64, re *regexp.Regexp
 		matches := re.FindStringSubmatch(strings.TrimSuffix(line, "\n"))
 
 		if len(matches) == 2 {
+			// a copy, as the match would keep the whole line in memory
+			resp.Texts = append(resp.Texts, strings.Clone(strings.TrimSpace(matches[1])))
 			if fNum, err := strconv.ParseFloat(matches[1], 64); err == nil && canPlot(fNum) {
 				resp.Data = append(resp.Data, fNum)
 			}

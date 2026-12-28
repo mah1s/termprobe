@@ -11,20 +11,12 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const (
-	// columns taken up by the border and the y axis labels
-	plotSideColumns = 8
-
-	// smallest plot that can be drawn: the line needs at least 2 points and 2 rows
-	minPlotWidth  = plotSideColumns + 2
-	minPlotHeight = 6
-)
-
 type Configs struct {
 	Title         string `yaml:"title"`
 	FilePath      string `yaml:"filePath"`
 	RegexPattern  string `yaml:"regexPattern"`
 	MaxLines      int    `yaml:"maxLines"`
+	Type          string `yaml:"type"`
 	LeftPadding   int    `yaml:"leftPadding"`
 	TopPadding    int    `yaml:"topPadding"`
 	RightPadding  int    `yaml:"rightPadding"`
@@ -61,6 +53,9 @@ func LoadConfig(path string) (map[string]Configs, error) {
 	var problems []string
 	for name, config := range configData {
 		config.Order = order[name]
+		if config.Type == "" {
+			config.Type = defaultPlotType
+		}
 		regex, err := compilePattern(config.RegexPattern)
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", name, err))
@@ -155,14 +150,19 @@ func (c Configs) validate() []string {
 	if c.MaxLines <= 0 {
 		problems = append(problems, fmt.Sprintf("maxLines must be greater than 0, got %d", c.MaxLines))
 	}
+	plotType, ok := plotTypes[c.Type]
+	if !ok {
+		return append(problems, fmt.Sprintf("type %q is unknown, use one of: %s", c.Type, plotTypeNames()))
+	}
 	if !c.hasPosition() {
 		return problems
 	}
-	if width := c.RightPadding - c.LeftPadding; width < minPlotWidth {
-		problems = append(problems, fmt.Sprintf("rightPadding (%d) must be at least %d more than leftPadding (%d)", c.RightPadding, minPlotWidth, c.LeftPadding))
+	min := plotType.minSize
+	if width := c.RightPadding - c.LeftPadding; width < min.X {
+		problems = append(problems, fmt.Sprintf("rightPadding (%d) must be at least %d more than leftPadding (%d) for type %s", c.RightPadding, min.X, c.LeftPadding, c.Type))
 	}
-	if height := c.BottomPadding - c.TopPadding; height < minPlotHeight {
-		problems = append(problems, fmt.Sprintf("bottomPadding (%d) must be at least %d more than topPadding (%d)", c.BottomPadding, minPlotHeight, c.TopPadding))
+	if height := c.BottomPadding - c.TopPadding; height < min.Y {
+		problems = append(problems, fmt.Sprintf("bottomPadding (%d) must be at least %d more than topPadding (%d) for type %s", c.BottomPadding, min.Y, c.TopPadding, c.Type))
 	}
 
 	return problems

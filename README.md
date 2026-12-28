@@ -1,11 +1,11 @@
 # TermProbe
 
-TermProbe plots data from log files in the terminal, in real time. It watches one or more files, picks a number out of each matching line with a regular expression, and draws the values as live line charts.
+TermProbe plots data from log files in the terminal, in real time. It watches one or more files, picks a value out of each matching line with a regular expression, and draws live line, scatter, bar and pie charts.
 
 ## Requirements
 
 - macOS or Linux
-- A terminal with room for your plots: each needs at least 10 columns by 6 rows
+- A terminal with room for your plots: see the [minimum sizes](#plot-types)
 
 ## Install
 
@@ -48,7 +48,7 @@ This runs TermProbe from source with sample data, and needs Go 1.20 or later.
    go run . -config examples/demo-config.yml
    ```
 
-You should see three plots, laid out to fit your terminal. Press `q` or `Ctrl-C` to quit.
+You should see four plots, one of each type, laid out to fit your terminal. Press `q` or `Ctrl-C` to quit.
 
 To plot your own files, copy [sample-config.yml](sample-config.yml) to `config.yml`, edit it as described below, and run `go run .`. Git ignores `config.yml` and files starting with `local-`.
 
@@ -60,12 +60,33 @@ TermProbe reads `config.yml` from the directory you run it in. Use `-config <pat
 |---|---|
 | `title` | Title shown on the plot |
 | `filePath` | File to watch. It must exist when TermProbe starts. Relative paths start from the directory you run TermProbe in |
-| `regexPattern` | [Go regular expression](https://pkg.go.dev/regexp/syntax) with exactly one capture group, which must capture a number |
+| `regexPattern` | [Go regular expression](https://pkg.go.dev/regexp/syntax) with exactly one capture group. It must capture a number, except for a `pie`, which counts any text |
 | `maxLines` | Maximum number of lines to read per second. Must be greater than 0 |
+| `type` | Optional. `line` (default), `scatter`, `bar` or `pie` |
 | `leftPadding`, `topPadding` | Optional. Position of the plot's top-left corner |
 | `rightPadding`, `bottomPadding` | Optional. Position of the plot's bottom-right corner |
 
 Put regular expressions in single quotes. In double quotes, YAML needs every backslash doubled (`"cpu=(\\d+)"`).
+
+### Plot types
+
+| Type | Shows | Minimum size |
+|---|---|---|
+| `line` | Latest values over time | 10 columns by 6 rows |
+| `scatter` | Latest values over time, as points | 10 columns by 6 rows |
+| `bar` | Latest values over time, as bars with the value below each | 16 columns by 6 rows |
+| `pie` | How often each captured text occurs in the latest 600 matches | 22 columns by 8 rows |
+
+Bars shorten long values to four characters, so 12345 appears as `12k`. A pie shows the five most frequent texts and groups the rest as "(other)". For example, this shows the share of each status code:
+
+```yaml
+status:
+  title: "Status codes"
+  filePath: "access.log"
+  regexPattern: 'status=(\d+)'
+  maxLines: 100
+  type: pie
+```
 
 ### Layout
 
@@ -77,7 +98,7 @@ To place plots yourself, set the four position keys on every plot. A config can'
 
 - Only lines added after TermProbe starts are plotted.
 - Files are checked once a second. If lines arrive faster than `maxLines` per second, the plot falls behind, so raise `maxLines` for busy files.
-- A line is read once it ends with a newline. Lines that don't match the pattern are skipped, and so are negative values, which can't be plotted yet.
+- A line is read once it ends with a newline. Lines that don't match the pattern are skipped, and so are negative values, except in a pie.
 - If a file is deleted while TermProbe is running, its plot stays on screen and resumes when the file is back.
 - If a file shrinks, for example after log rotation, reading resumes from its new end.
 
@@ -89,7 +110,8 @@ To place plots yourself, set the four position keys on every plot. A config can'
 | `config.go` | Loads and validates the configuration |
 | `reader.go` | Reads new lines from a file and extracts the values |
 | `layout.go` | Works out where each plot goes |
-| `draw.go` | Runs the event loop and draws the plots |
+| `plots.go`, `pie.go` | Draw each type of plot |
+| `draw.go` | Runs the event loop |
 | `examples/` | Sample log and a configuration to plot it |
 | `*_test.go` | Unit tests, kept next to the code they cover |
 
@@ -107,18 +129,6 @@ Common tasks are in the `Makefile`:
 | `make check` | Checks formatting, then runs `go vet` and the tests |
 
 Run `make check` before submitting a change. GitHub Actions runs it on every pull request too, along with `make build` and `make release`, on Linux and macOS with Go 1.20 and the latest version.
-
-### Releasing
-
-The git tag is the version; no file needs updating. Versions follow [semantic versioning](https://semver.org). Once the checks pass on `main`, tag it and push the tag:
-
-```sh
-git checkout main && git pull
-git tag -a v0.1.0 -m "v0.1.0"
-git push origin v0.1.0
-```
-
-GitHub Actions then runs the checks, builds the archives and publishes the release. A tag with a suffix, such as `v0.1.0-rc.1`, becomes a pre-release. Don't move or reuse a published tag; release a new version instead.
 
 ## License
 

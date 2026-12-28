@@ -49,7 +49,6 @@ func run(configFile string) error {
 			ConfigName: k,
 			Title:      v.Title,
 			StartFrom:  fileStat.Size(),
-			Values:     []float64{0, 0},
 		}
 	}
 

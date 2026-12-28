@@ -13,16 +13,21 @@ import (
 // number of latest values to keep for each plot, so that more of them can be shown if the terminal is widened
 const maxValues = 1000
 
+// number of latest texts to keep for each plot, for pie charts
+const maxTexts = 600
+
 type Graphs struct {
 	ConfigName string
 	Title      string
 	StartFrom  int64
 	Values     []float64
+	Texts      []string
 }
 
 type DataResp struct {
 	ConfigName string
 	Data       []float64
+	Texts      []string
 	Position   int64
 	FileName   string
 	Error      error
@@ -61,18 +66,8 @@ func DrawGraph(configData map[string]Configs, graphsMap map[string]Graphs) error
 
 		drawables := make([]ui.Drawable, 0, len(graph))
 		for _, name := range names {
-			g := graph[name]
-			rect := rects[name]
-			p := widgets.NewPlot()
-			p.Title = g.Title
-			p.Data = make([][]float64, 1)
-			p.Data[0] = lastValues(g.Values, rect.Dx()-plotSideColumns)
-			p.SetRect(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Max.Y)
-			p.TitleStyle.Fg = ui.ColorGreen
-			p.AxesColor = ui.ColorWhite
-			p.LineColors[0] = ui.ColorRed
-			p.PlotType = widgets.LineChart
-			drawables = append(drawables, p)
+			plotType := plotTypes[configData[name].Type]
+			drawables = append(drawables, plotType.draw(graph[name], rects[name]))
 		}
 		ui.Render(drawables...)
 	}
@@ -125,11 +120,13 @@ func updateGraph(graph Graphs, dataResp DataResp) Graphs {
 		graph.Values = lastValues(append(graph.Values, dataResp.Data...), maxValues)
 	}
 
+	graph.Texts = lastValues(append(graph.Texts, dataResp.Texts...), maxTexts)
+
 	return graph
 }
 
 // lastValues returns the latest values, up to count of them
-func lastValues(values []float64, count int) []float64 {
+func lastValues[T any](values []T, count int) []T {
 	if len(values) > count {
 		return values[len(values)-count:]
 	}

@@ -6,6 +6,15 @@ import (
 	"testing"
 )
 
+// lineSizes returns the minimum sizes of a number of line plots
+func lineSizes(count int) []image.Point {
+	sizes := make([]image.Point, count)
+	for i := range sizes {
+		sizes[i] = plotTypes["line"].minSize
+	}
+	return sizes
+}
+
 func TestGridRects(t *testing.T) {
 	tests := []struct {
 		name                 string
@@ -20,7 +29,7 @@ func TestGridRects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := gridRects(tt.count, tt.width, tt.height)
+			got, ok := gridRects(lineSizes(tt.count), tt.width, tt.height)
 			if !ok || !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("got %v, %v, want %v", got, ok, tt.want)
 			}
@@ -30,7 +39,7 @@ func TestGridRects(t *testing.T) {
 
 func TestGridRectsTooSmall(t *testing.T) {
 	for _, size := range [][3]int{{1, 9, 24}, {1, 80, 5}, {4, 19, 23}, {1, 0, 0}} {
-		if got, ok := gridRects(size[0], size[1], size[2]); ok {
+		if got, ok := gridRects(lineSizes(size[0]), size[1], size[2]); ok {
 			t.Errorf("%d plots in %dx%d: got %v, want no grid", size[0], size[1], size[2], got)
 		}
 	}
@@ -41,7 +50,7 @@ func TestGridRectsCoverTerminal(t *testing.T) {
 	for count := 1; count <= 12; count++ {
 		for width := 10; width <= 130; width += 7 {
 			for height := 6; height <= 50; height += 5 {
-				rects, ok := gridRects(count, width, height)
+				rects, ok := gridRects(lineSizes(count), width, height)
 				if !ok {
 					continue
 				}
@@ -51,7 +60,7 @@ func TestGridRectsCoverTerminal(t *testing.T) {
 				area := 0
 				for i, r := range rects {
 					area += r.Dx() * r.Dy()
-					if r.Dx() < minPlotWidth || r.Dy() < minPlotHeight || !r.In(image.Rect(0, 0, width, height)) {
+					if r.Dx() < 10 || r.Dy() < 6 || !r.In(image.Rect(0, 0, width, height)) {
 						t.Errorf("%d plots in %dx%d: bad rect %v", count, width, height, r)
 					}
 					for _, other := range rects[:i] {
@@ -85,8 +94,28 @@ func TestPlotRectsUsesPositionsFromConfig(t *testing.T) {
 func TestPlotRectsGridFollowsNames(t *testing.T) {
 	want := map[string]image.Rectangle{"b": image.Rect(0, 0, 40, 24), "a": image.Rect(40, 0, 80, 24)}
 
-	got, ok := plotRects(map[string]Configs{"a": {}, "b": {}}, []string{"b", "a"}, 80, 24)
+	got, ok := plotRects(map[string]Configs{"a": {Type: "line"}, "b": {Type: "line"}}, []string{"b", "a"}, 80, 24)
 	if !ok || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, %v, want %v", got, ok, want)
+	}
+}
+
+func TestPlotRectsFollowsMinSizeOfType(t *testing.T) {
+	names := []string{"a", "b"}
+	plots := func(plotType string) map[string]Configs {
+		return map[string]Configs{"a": {Type: "line"}, "b": {Type: plotType}}
+	}
+
+	// 40 columns are enough for two lines side by side, but not for a line and a pie
+	got, _ := plotRects(plots("line"), names, 40, 16)
+	if want := image.Rect(20, 0, 40, 16); got["b"] != want {
+		t.Errorf("line: got %v, want %v", got["b"], want)
+	}
+	got, _ = plotRects(plots("pie"), names, 40, 16)
+	if want := image.Rect(0, 8, 40, 16); got["b"] != want {
+		t.Errorf("pie: got %v, want %v", got["b"], want)
+	}
+	if got, ok := plotRects(plots("pie"), names, 40, 14); ok {
+		t.Errorf("got %v, want no grid", got)
 	}
 }
