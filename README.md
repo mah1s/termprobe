@@ -85,7 +85,7 @@ Common tasks are in the `Makefile`:
 | `make fmt` | Formats the code |
 | `make check` | Checks formatting, then runs `go vet` and the tests |
 
-Run `make check` before submitting a change.
+Run `make check` before submitting a change. GitHub Actions runs it on every pull request too, along with `make build`, on Linux and macOS with Go 1.20 and the latest version.
 
 ## License
 

@@ -1,0 +1,27 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      # show the result for every combination, even if one fails
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        # oldest version supported (see README.md) and the latest
+        go: ["1.20", "stable"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - run: make check
+      - run: make build
